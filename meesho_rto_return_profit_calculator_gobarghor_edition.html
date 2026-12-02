@@ -1,0 +1,1332 @@
+<!DOCTYPE html>
+<html lang="bn">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Meesho RTO, Return & Profit Calculator — GobarGhor Edition</title>
+  
+  <!-- Google Fonts: Hind Siliguri (Bengali) & Poppins (Numbers/English) -->
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Hind+Siliguri:wght@400;500;600;700&family=Poppins:wght@400;500;600;700&display=swap" rel="stylesheet" />
+  
+  <!-- Tailwind CSS CDN -->
+  <script src="https://cdn.tailwindcss.com"></script>
+  
+  <!-- Font Awesome Icons -->
+  <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.1/css/all.min.css" />
+
+  <script>
+    tailwind.config = {
+      theme: {
+        extend: {
+          fontFamily: {
+            bn: ['"Hind Siliguri"', 'sans-serif'],
+            num: ['"Poppins"', 'sans-serif'],
+          },
+          colors: {
+            brand: {
+              50: '#fdf2f8',
+              100: '#fce7f3',
+              500: '#ec4899',
+              600: '#db2777',
+              700: '#be185d',
+              900: '#831843',
+            },
+            meesho: {
+              purple: '#570d48',
+              pink: '#f43397',
+              light: '#fff0f7'
+            }
+          }
+        }
+      }
+    };
+  </script>
+
+  <style>
+    body {
+      font-family: 'Hind Siliguri', sans-serif;
+      background-color: #f8fafc;
+      color: #0f172a;
+    }
+    .num {
+      font-family: 'Poppins', sans-serif;
+      font-variant-numeric: tabular-nums;
+    }
+    /* Custom Range Slider */
+    input[type="range"] {
+      -webkit-appearance: none;
+      appearance: none;
+      height: 6px;
+      background: #e2e8f0;
+      border-radius: 999px;
+      outline: none;
+    }
+    input[type="range"]::-webkit-slider-thumb {
+      -webkit-appearance: none;
+      appearance: none;
+      width: 20px;
+      height: 20px;
+      border-radius: 50%;
+      background: #db2777;
+      cursor: pointer;
+      border: 3px solid #ffffff;
+      box-shadow: 0 2px 6px rgba(219, 39, 119, 0.4);
+      transition: transform 0.15s ease;
+    }
+    input[type="range"]::-webkit-slider-thumb:hover {
+      transform: scale(1.12);
+    }
+    @media print {
+      .no-print {
+        display: none !important;
+      }
+      body {
+        background: #ffffff;
+      }
+      .print-shadow-none {
+        box-shadow: none !important;
+        border: 1px solid #cbd5e1 !important;
+      }
+    }
+  </style>
+</head>
+<body class="min-h-screen flex flex-col antialiased selection:bg-pink-100 selection:text-pink-900">
+
+  <!-- Toast Notification Container (No alert() used) -->
+  <div id="toastContainer" class="fixed bottom-5 right-5 z-50 flex flex-col gap-2 pointer-events-none"></div>
+
+  <!-- Top Navigation Header -->
+  <header class="bg-gradient-to-r from-[#570d48] via-[#70125d] to-[#9d174d] text-white shadow-lg sticky top-0 z-40">
+    <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-3.5 flex flex-wrap items-center justify-between gap-3">
+      <div class="flex items-center gap-3">
+        <div class="w-10 h-10 rounded-xl bg-white/15 backdrop-blur-sm flex items-center justify-center border border-white/20 text-pink-200 text-xl font-bold">
+          <i class="fa-solid fa-store"></i>
+        </div>
+        <div>
+          <div class="flex items-center gap-2">
+            <h1 class="text-lg sm:text-xl font-bold tracking-tight leading-tight">
+              Meesho RTO, Return & Profit Calculator
+            </h1>
+            <span class="hidden sm:inline-flex items-center px-2.5 py-0.5 rounded-full text-xs font-medium bg-pink-500/30 text-pink-100 border border-pink-400/30">
+              GobarGhor (গোবরঘর)
+            </span>
+          </div>
+          <p class="text-xs text-pink-200/90">Prepaid & WDRP ডিসকাউন্ট, সেফ লিস্টিং প্রাইস এবং নিট লাভের স্মার্ট হিসাব</p>
+        </div>
+      </div>
+
+      <div class="flex items-center gap-2 no-print">
+        <button onclick="resetAllDefaults()" class="px-3 py-1.5 rounded-lg bg-white/10 hover:bg-white/20 text-xs sm:text-sm font-medium transition flex items-center gap-1.5 border border-white/15">
+          <i class="fa-solid fa-rotate-left"></i>
+          <span>রিসেট</span>
+        </button>
+        <button onclick="exportPresetsCSV()" class="px-3 py-1.5 rounded-lg bg-emerald-500 hover:bg-emerald-600 text-white text-xs sm:text-sm font-medium transition flex items-center gap-1.5 shadow-sm">
+          <i class="fa-solid fa-file-csv"></i>
+          <span>CSV ডাউনলোড</span>
+        </button>
+        <button onclick="window.print()" class="px-3 py-1.5 rounded-lg bg-white text-[#570d48] hover:bg-pink-50 text-xs sm:text-sm font-semibold transition flex items-center gap-1.5 shadow-sm">
+          <i class="fa-solid fa-print"></i>
+          <span class="hidden sm:inline">প্রিন্ট</span>
+        </button>
+      </div>
+    </div>
+  </header>
+
+  <!-- Main Content Container -->
+  <main class="flex-grow max-w-7xl w-full mx-auto px-4 sm:px-6 lg:px-8 py-6 space-y-8">
+
+    <!-- Quick Category Selector Pills -->
+    <section class="bg-white rounded-2xl p-4 shadow-sm border border-slate-200/80 no-print">
+      <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-2 mb-3">
+        <div class="flex items-center gap-2">
+          <span class="w-2 h-2 rounded-full bg-pink-600"></span>
+          <h2 class="text-sm font-bold text-slate-700">দ্রুত ক্যাটাগরি লোড করুন (Quick Load Preset):</h2>
+        </div>
+        <span class="text-xs text-slate-500">যেকোনো বাটনে ক্লিক করলে নিচের ক্যালকুলেটরে সেই পণ্যের হিসাব চলে আসবে</span>
+      </div>
+      <div id="quickPresetPills" class="flex flex-wrap gap-2">
+        <!-- Populated dynamically via JS -->
+      </div>
+    </section>
+
+    <!-- Primary Calculator Grid: Left (Inputs) & Right (Breakdown + Guardrail) -->
+    <div class="grid grid-cols-1 lg:grid-cols-12 gap-6 items-start">
+      
+      <!-- LEFT COLUMN: Calculator Inputs (7 cols on lg) -->
+      <div class="lg:col-span-7 space-y-6">
+        
+        <!-- Card 1: Core Product Cost & Pricing -->
+        <div class="bg-white rounded-2xl p-5 sm:p-6 shadow-sm border border-slate-200/80 print-shadow-none">
+          <div class="flex items-center justify-between border-b border-slate-100 pb-3.5 mb-5">
+            <div class="flex items-center gap-2.5">
+              <div class="w-8 h-8 rounded-lg bg-pink-50 text-pink-600 flex items-center justify-center">
+                <i class="fa-solid fa-indian-rupee-sign"></i>
+              </div>
+              <div>
+                <h2 class="text-base sm:text-lg font-bold text-slate-800">১. পণ্যের খরচ ও বিক্রয়মূল্য (Cost & Pricing)</h2>
+                <p class="text-xs text-slate-500">উৎপাদন খরচ, প্যাকেজিং এবং Meesho লিস্টিং প্রাইস দিন</p>
+              </div>
+            </div>
+            <span id="activePresetBadge" class="text-xs font-semibold px-2.5 py-1 rounded-full bg-slate-100 text-slate-700">
+              Custom SKU
+            </span>
+          </div>
+
+          <div class="grid grid-cols-1 sm:grid-cols-2 gap-4">
+            <!-- Product Cost -->
+            <div>
+              <label class="block text-sm font-semibold text-slate-700 mb-1">
+                পণ্য তৈরি বা কেনা খরচ (Product Cost)
+              </label>
+              <div class="relative">
+                <span class="absolute left-3.5 top-1/2 -translate-y-1/2 text-slate-400 font-semibold num">₹</span>
+                <input type="number" id="productCost" value="70" min="0" step="1"
+                  class="num w-full pl-8 pr-4 py-2.5 bg-slate-50 border border-slate-200 rounded-xl font-semibold text-slate-800 focus:bg-white focus:border-pink-500 focus:ring-2 focus:ring-pink-500/20 outline-none transition" />
+              </div>
+            </div>
+
+            <!-- Packaging Cost with Quick Toggle -->
+            <div>
+              <div class="flex items-center justify-between mb-1">
+                <label class="block text-sm font-semibold text-slate-700">
+                  প্যাকেজিং খরচ (Packaging)
+                </label>
+                <div class="flex items-center gap-1 no-print">
+                  <button type="button" onclick="setPackaging(10)" id="pkgBtn10"
+                    class="num text-xs px-2 py-0.5 rounded-md font-semibold bg-pink-600 text-white transition">₹10</button>
+                  <button type="button" onclick="setPackaging(30)" id="pkgBtn30"
+                    class="num text-xs px-2 py-0.5 rounded-md font-semibold bg-slate-200 text-slate-700 hover:bg-slate-300 transition">₹30</button>
+                </div>
+              </div>
+              <div class="relative">
+                <span class="absolute left-3.5 top-1/2 -translate-y-1/2 text-slate-400 font-semibold num">₹</span>
+                <input type="number" id="packagingCost" value="10" min="0" step="1"
+                  class="num w-full pl-8 pr-4 py-2.5 bg-slate-50 border border-slate-200 rounded-xl font-semibold text-slate-800 focus:bg-white focus:border-pink-500 focus:ring-2 focus:ring-pink-500/20 outline-none transition" />
+              </div>
+            </div>
+
+            <!-- Target Net Profit -->
+            <div>
+              <label class="block text-sm font-semibold text-slate-700 mb-1">
+                কাঙ্ক্ষিত নিট লাভ (Target Net Profit)
+              </label>
+              <div class="relative">
+                <span class="absolute left-3.5 top-1/2 -translate-y-1/2 text-emerald-600 font-semibold num">₹</span>
+                <input type="number" id="targetProfit" value="90" min="0" step="1"
+                  class="num w-full pl-8 pr-4 py-2.5 bg-emerald-50/50 border border-emerald-200 rounded-xl font-semibold text-emerald-900 focus:bg-white focus:border-emerald-500 focus:ring-2 focus:ring-emerald-500/20 outline-none transition" />
+              </div>
+            </div>
+
+            <!-- Current / Proposed Listing Price -->
+            <div>
+              <label class="block text-sm font-semibold text-slate-700 mb-1">
+                Meesho লিস্টিং প্রাইস (Listing Price)
+              </label>
+              <div class="relative">
+                <span class="absolute left-3.5 top-1/2 -translate-y-1/2 text-pink-600 font-semibold num">₹</span>
+                <input type="number" id="listingPrice" value="195" min="1" step="1"
+                  class="num w-full pl-8 pr-4 py-2.5 bg-pink-50/40 border border-pink-200 rounded-xl font-bold text-slate-900 focus:bg-white focus:border-pink-500 focus:ring-2 focus:ring-pink-500/20 outline-none transition" />
+              </div>
+            </div>
+          </div>
+
+          <!-- Discount Inputs Box -->
+          <div class="mt-5 pt-5 border-t border-slate-100">
+            <h3 class="text-sm font-bold text-slate-700 mb-3 flex items-center gap-2">
+              <i class="fa-solid fa-tags text-pink-600"></i>
+              <span>Reduce RTO & Returns ডিসকাউন্ট সেটিংস</span>
+            </h3>
+            <div class="grid grid-cols-1 sm:grid-cols-2 gap-4">
+              <!-- Prepaid Discount -->
+              <div class="bg-blue-50/60 border border-blue-100 rounded-xl p-3.5">
+                <div class="flex items-center justify-between mb-1">
+                  <label class="text-sm font-bold text-blue-950">Prepaid Discount (অগ্রিম পেমেন্ট)</label>
+                  <span class="text-[11px] font-medium px-2 py-0.5 rounded bg-blue-100 text-blue-800">RTO কমায়</span>
+                </div>
+                <div class="relative mt-1.5">
+                  <span class="absolute left-3 top-1/2 -translate-y-1/2 text-blue-600 font-semibold num">₹</span>
+                  <input type="number" id="prepaidDiscount" value="10" min="0" step="1"
+                    class="num w-full pl-8 pr-3 py-2 bg-white border border-blue-200 rounded-lg font-bold text-blue-950 focus:border-blue-500 focus:ring-2 focus:ring-blue-500/20 outline-none" />
+                </div>
+                <p class="text-[11px] text-blue-700 mt-1.5">কাস্টমার UPI/Card-এ পেমেন্ট করলে এই ছাড় পাবে</p>
+              </div>
+
+              <!-- WDRP Discount -->
+              <div class="bg-purple-50/60 border border-purple-100 rounded-xl p-3.5">
+                <div class="flex items-center justify-between mb-1">
+                  <label class="text-sm font-bold text-purple-950">WDRP Discount (শুধু নষ্ট/ভুল রিটার্ন)</label>
+                  <span class="text-[11px] font-medium px-2 py-0.5 rounded bg-purple-100 text-purple-800">Return কমায়</span>
+                </div>
+                <div class="relative mt-1.5">
+                  <span class="absolute left-3 top-1/2 -translate-y-1/2 text-purple-600 font-semibold num">₹</span>
+                  <input type="number" id="wdrpDiscount" value="5" min="0" step="1"
+                    class="num w-full pl-8 pr-3 py-2 bg-white border border-purple-200 rounded-lg font-bold text-purple-950 focus:border-purple-500 focus:ring-2 focus:ring-purple-500/20 outline-none" />
+                </div>
+                <p class="text-[11px] text-purple-700 mt-1.5">"ভালো লাগেনি" বলে অকারণ রিটার্ন বন্ধ করে</p>
+              </div>
+            </div>
+          </div>
+        </div>
+
+        <!-- Card 2: Advanced RTO, Return & Tax Parameters -->
+        <div class="bg-white rounded-2xl p-5 sm:p-6 shadow-sm border border-slate-200/80 print-shadow-none">
+          <div class="flex items-center justify-between border-b border-slate-100 pb-3.5 mb-4">
+            <div class="flex items-center gap-2.5">
+              <div class="w-8 h-8 rounded-lg bg-amber-50 text-amber-600 flex items-center justify-center">
+                <i class="fa-solid fa-sliders"></i>
+              </div>
+              <div>
+                <h2 class="text-base sm:text-lg font-bold text-slate-800">২. রিটার্ন রেট, শিপিং লস ও ট্যাক্স (Risk & Fees)</h2>
+                <p class="text-xs text-slate-500">আপনার ড্যাশবোর্ডের গড় RTO ও রিটার্ন হার অনুযায়ী সেট করা আছে</p>
+              </div>
+            </div>
+          </div>
+
+          <div class="grid grid-cols-2 sm:grid-cols-3 gap-3.5">
+            <!-- COD RTO % -->
+            <div>
+              <label class="block text-xs font-semibold text-slate-600 mb-1">COD RTO হার (%)</label>
+              <div class="relative">
+                <input type="number" id="codRtoRate" value="18" min="0" max="100" step="0.5"
+                  class="num w-full pl-3 pr-7 py-2 bg-slate-50 border border-slate-200 rounded-xl text-sm font-semibold text-slate-800 focus:bg-white focus:border-pink-500 outline-none" />
+                <span class="absolute right-3 top-1/2 -translate-y-1/2 text-slate-400 text-xs num">%</span>
+              </div>
+            </div>
+
+            <!-- Prepaid RTO % -->
+            <div>
+              <label class="block text-xs font-semibold text-slate-600 mb-1">Prepaid RTO হার (%)</label>
+              <div class="relative">
+                <input type="number" id="prepaidRtoRate" value="2" min="0" max="100" step="0.5"
+                  class="num w-full pl-3 pr-7 py-2 bg-slate-50 border border-slate-200 rounded-xl text-sm font-semibold text-emerald-700 focus:bg-white focus:border-pink-500 outline-none" />
+                <span class="absolute right-3 top-1/2 -translate-y-1/2 text-slate-400 text-xs num">%</span>
+              </div>
+            </div>
+
+            <!-- Normal Return % -->
+            <div>
+              <label class="block text-xs font-semibold text-slate-600 mb-1">সাধারণ Return (%)</label>
+              <div class="relative">
+                <input type="number" id="normalReturnRate" value="9" min="0" max="100" step="0.5"
+                  class="num w-full pl-3 pr-7 py-2 bg-slate-50 border border-slate-200 rounded-xl text-sm font-semibold text-slate-800 focus:bg-white focus:border-pink-500 outline-none" />
+                <span class="absolute right-3 top-1/2 -translate-y-1/2 text-slate-400 text-xs num">%</span>
+              </div>
+            </div>
+
+            <!-- WDRP Return % -->
+            <div>
+              <label class="block text-xs font-semibold text-slate-600 mb-1">WDRP Return (%)</label>
+              <div class="relative">
+                <input type="number" id="wdrpReturnRate" value="2" min="0" max="100" step="0.5"
+                  class="num w-full pl-3 pr-7 py-2 bg-slate-50 border border-slate-200 rounded-xl text-sm font-semibold text-emerald-700 focus:bg-white focus:border-pink-500 outline-none" />
+                <span class="absolute right-3 top-1/2 -translate-y-1/2 text-slate-400 text-xs num">%</span>
+              </div>
+            </div>
+
+            <!-- Return Shipping Loss -->
+            <div>
+              <label class="block text-xs font-semibold text-slate-600 mb-1">রিটার্ন শিপিং চার্জ (₹)</label>
+              <div class="relative">
+                <span class="absolute left-3 top-1/2 -translate-y-1/2 text-slate-400 text-xs num">₹</span>
+                <input type="number" id="returnShippingFee" value="85" min="0" step="1"
+                  class="num w-full pl-7 pr-3 py-2 bg-slate-50 border border-slate-200 rounded-xl text-sm font-semibold text-slate-800 focus:bg-white focus:border-pink-500 outline-none" />
+              </div>
+            </div>
+
+            <!-- Ads / Misc Buffer -->
+            <div>
+              <label class="block text-xs font-semibold text-slate-600 mb-1">Ads / অতিরিক্ত বাফার (₹)</label>
+              <div class="relative">
+                <span class="absolute left-3 top-1/2 -translate-y-1/2 text-slate-400 text-xs num">₹</span>
+                <input type="number" id="adsBuffer" value="0" min="0" step="1"
+                  class="num w-full pl-7 pr-3 py-2 bg-slate-50 border border-slate-200 rounded-xl text-sm font-semibold text-slate-800 focus:bg-white focus:border-pink-500 outline-none" />
+              </div>
+            </div>
+          </div>
+          <p class="text-[11px] text-slate-500 mt-3 flex items-center gap-1.5">
+            <i class="fa-solid fa-circle-info text-slate-400"></i>
+            <span>Meesho 0% কমিশন নিলেও প্রতিটি সফল অর্ডারে প্রায় <strong class="num">1.8%</strong> (1% TCS + 0.8% TDS/GST বাফার) কাটা হয়, যা স্বয়ংক্রিয়ভাবে হিসাব করা হয়েছে।</span>
+          </p>
+        </div>
+      </div>
+
+      <!-- RIGHT COLUMN: Real-Time Breakdown & Smart Guardrail (5 cols on lg) -->
+      <div class="lg:col-span-5 space-y-6">
+        
+        <!-- Smart Profit Guardrail Card -->
+        <div id="guardrailCard" class="rounded-2xl p-5 border-2 transition-all duration-300 shadow-sm">
+          <div class="flex items-start justify-between gap-3">
+            <div class="flex items-center gap-2.5">
+              <div id="guardrailIconBox" class="w-10 h-10 rounded-xl flex items-center justify-center text-lg shrink-0">
+                <i id="guardrailIcon" class="fa-solid fa-shield-check"></i>
+              </div>
+              <div>
+                <span id="guardrailBadge" class="inline-block text-[11px] font-bold uppercase tracking-wider px-2 py-0.5 rounded-md mb-0.5">
+                  SAFE MARGIN
+                </span>
+                <h3 id="guardrailTitle" class="text-base font-bold leading-snug">
+                  আপনার লাভ নিরাপদ সীমায় আছে!
+                </h3>
+              </div>
+            </div>
+          </div>
+
+          <p id="guardrailMessage" class="text-sm mt-3 leading-relaxed">
+            কাস্টমার যদি Prepaid এবং WDRP দুটি ডিসকাউন্ট একসাথে নেয়, তবুও আপনার কাঙ্ক্ষিত লাভ বজায় থাকবে।
+          </p>
+
+          <!-- Minimum Safe Listing Price Recommendation Box -->
+          <div id="safePriceActionBox" class="mt-4 pt-3.5 border-t border-black/10 flex flex-wrap items-center justify-between gap-2">
+            <div>
+              <span class="text-xs opacity-80 block">ন্যূনতম নিরাপদ লিস্টিং প্রাইস (Manage Pricing):</span>
+              <span id="minSafeListingPrice" class="num text-xl font-bold">₹189</span>
+            </div>
+            <button id="applySafePriceBtn" onclick="applySafeListingPrice()"
+              class="no-print px-3.5 py-2 rounded-xl text-xs font-bold shadow-sm transition flex items-center gap-1.5 cursor-pointer">
+              <i class="fa-solid fa-wand-magic-sparkles"></i>
+              <span>এই দাম সেট করুন</span>
+            </button>
+          </div>
+        </div>
+
+        <!-- Customer Price & Profit Matrix Card -->
+        <div class="bg-white rounded-2xl p-5 sm:p-6 shadow-sm border border-slate-200/80 print-shadow-none">
+          <h3 class="text-base font-bold text-slate-800 border-b border-slate-100 pb-3 mb-4 flex items-center justify-between">
+            <span>৩. অর্ডার অনুযায়ী কাস্টমার প্রাইস ও নিট লাভ</span>
+            <span class="text-xs font-normal text-slate-500">প্রতি সফল ডেলিভারিতে</span>
+          </h3>
+
+          <div class="space-y-2.5">
+            <!-- Scenario 1: COD Only -->
+            <div class="flex items-center justify-between p-3 rounded-xl bg-slate-50 border border-slate-100">
+              <div>
+                <div class="text-sm font-bold text-slate-800">১. সাধারণ COD অর্ডার (কোনো ছাড় নেই)</div>
+                <div class="text-xs text-slate-500">কাস্টমার দাম: <span id="priceCod" class="num font-semibold text-slate-700">₹195</span> • সেটেলমেন্ট: <span id="settleCod" class="num font-semibold text-slate-700">₹191.5</span></div>
+              </div>
+              <div class="text-right">
+                <span class="text-[11px] text-slate-400 block">নিট লাভ</span>
+                <span id="profitCod" class="num text-base font-bold text-emerald-600">+₹111.5</span>
+              </div>
+            </div>
+
+            <!-- Scenario 2: Prepaid Only -->
+            <div class="flex items-center justify-between p-3 rounded-xl bg-blue-50/40 border border-blue-100/80">
+              <div>
+                <div class="text-sm font-bold text-blue-950">২. শুধু Prepaid ডিসকাউন্ট নিলে</div>
+                <div class="text-xs text-blue-800/75">কাস্টমার দাম: <span id="pricePrepaid" class="num font-semibold">₹185</span> • সেটেলমেন্ট: <span id="settlePrepaid" class="num font-semibold">₹181.7</span></div>
+              </div>
+              <div class="text-right">
+                <span class="text-[11px] text-blue-600/80 block">নিট লাভ</span>
+                <span id="profitPrepaid" class="num text-base font-bold text-blue-700">+₹101.7</span>
+              </div>
+            </div>
+
+            <!-- Scenario 3: WDRP Only -->
+            <div class="flex items-center justify-between p-3 rounded-xl bg-purple-50/40 border border-purple-100/80">
+              <div>
+                <div class="text-sm font-bold text-purple-950">৩. শুধু WDRP ডিসকাউন্ট নিলে</div>
+                <div class="text-xs text-purple-800/75">কাস্টমার দাম: <span id="priceWdrp" class="num font-semibold">₹190</span> • সেটেলমেন্ট: <span id="settleWdrp" class="num font-semibold">₹186.6</span></div>
+              </div>
+              <div class="text-right">
+                <span class="text-[11px] text-purple-600/80 block">নিট লাভ</span>
+                <span id="profitWdrp" class="num text-base font-bold text-purple-700">+₹106.6</span>
+              </div>
+            </div>
+
+            <!-- Scenario 4: Both Prepaid + WDRP (Worst-case margin check) -->
+            <div id="bothScenarioBox" class="flex items-center justify-between p-3.5 rounded-xl bg-pink-50/70 border border-pink-200">
+              <div>
+                <div class="text-sm font-bold text-pink-950 flex items-center gap-1.5">
+                  <span>৪. Prepaid + WDRP উভয় ছাড় নিলে</span>
+                  <span class="text-[10px] px-1.5 py-0.5 rounded bg-pink-200/80 text-pink-900 font-semibold">সর্বোচ্চ ছাড়</span>
+                </div>
+                <div class="text-xs text-pink-900/75 mt-0.5">কাস্টমার দাম: <span id="priceBoth" class="num font-bold">₹180</span> • সেটেলমেন্ট: <span id="settleBoth" class="num font-bold">₹176.8</span></div>
+              </div>
+              <div class="text-right">
+                <span class="text-[11px] text-pink-700 block">নিট লাভ</span>
+                <span id="profitBoth" class="num text-lg font-bold text-emerald-700">+₹96.8</span>
+              </div>
+            </div>
+          </div>
+
+          <!-- Cost Summary Strip -->
+          <div class="mt-4 pt-3 border-t border-slate-100 grid grid-cols-3 gap-2 text-center">
+            <div class="bg-slate-50 rounded-lg p-2">
+              <span class="text-[11px] text-slate-500 block">মোট উৎপাদন+প্যাকেজিং</span>
+              <span id="summaryTotalCost" class="num text-sm font-bold text-slate-800">₹80.0</span>
+            </div>
+            <div class="bg-slate-50 rounded-lg p-2">
+              <span class="text-[11px] text-slate-500 block">মোট ডিসকাউন্ট (Max)</span>
+              <span id="summaryTotalDiscount" class="num text-sm font-bold text-pink-600">₹15.0</span>
+            </div>
+            <div class="bg-slate-50 rounded-lg p-2">
+              <span class="text-[11px] text-slate-500 block">TCS/TDS ও বাফার</span>
+              <span id="summaryFees" class="num text-sm font-bold text-slate-800">₹3.2</span>
+            </div>
+          </div>
+        </div>
+
+      </div>
+    </div>
+
+    <!-- Interactive Monthly RTO & Return Savings Simulator -->
+    <section class="bg-white rounded-2xl p-5 sm:p-6 shadow-sm border border-slate-200/80 print-shadow-none">
+      <div class="flex flex-col md:flex-row md:items-center justify-between gap-4 border-b border-slate-100 pb-4 mb-5">
+        <div>
+          <div class="flex items-center gap-2">
+            <span class="w-8 h-8 rounded-lg bg-emerald-50 text-emerald-600 flex items-center justify-center">
+              <i class="fa-solid fa-chart-line"></i>
+            </span>
+            <h2 class="text-base sm:text-lg font-bold text-slate-800">৪. মাসিক RTO ও Return সাশ্রয় সিমুলেটর (Monthly Savings Simulator)</h2>
+          </div>
+          <p class="text-xs text-slate-500 mt-1">প্রতি মাসে আপনার মোট অর্ডার সংখ্যা অনুযায়ী Prepaid ও WDRP ডিসকাউন্ট চালু করলে কত টাকা রিটার্ন লস বাঁচবে দেখুন</p>
+        </div>
+
+        <!-- Monthly Order Volume Slider -->
+        <div class="bg-slate-50 border border-slate-200 rounded-xl p-3 sm:min-w-[300px]">
+          <div class="flex items-center justify-between mb-1.5">
+            <label for="monthlyOrders" class="text-xs font-bold text-slate-700">মাসিক মোট অর্ডার সংখ্যা:</label>
+            <span class="num text-base font-bold text-pink-600"><span id="monthlyOrdersVal">150</span> টি অর্ডার</span>
+          </div>
+          <input type="range" id="monthlyOrders" min="20" max="1000" step="10" value="150" class="w-full" />
+          <div class="flex justify-between text-[10px] text-slate-400 num mt-1">
+            <span>20</span>
+            <span>250</span>
+            <span>500</span>
+            <span>1000</span>
+          </div>
+        </div>
+      </div>
+
+      <div class="grid grid-cols-1 md:grid-cols-3 gap-4">
+        <!-- Without Discounts -->
+        <div class="rounded-xl p-4 bg-rose-50/60 border border-rose-100">
+          <div class="flex items-center justify-between mb-2">
+            <span class="text-xs font-bold uppercase text-rose-700">ডিসকাউন্ট ছাড়া (শুধু COD)</span>
+            <i class="fa-solid fa-triangle-exclamation text-rose-500"></i>
+          </div>
+          <div class="space-y-1.5 text-xs text-slate-600">
+            <div class="flex justify-between">
+              <span>সম্ভাব্য RTO পার্সেল (<span id="simCodRtoPct" class="num">18</span>%):</span>
+              <span id="simOldRtoCount" class="num font-bold text-slate-800">27 টি</span>
+            </div>
+            <div class="flex justify-between">
+              <span>কাস্টমার রিটার্ন (<span id="simOldRetPct" class="num">9</span>%):</span>
+              <span id="simOldRetCount" class="num font-bold text-slate-800">11 টি</span>
+            </div>
+            <div class="flex justify-between pt-2 border-t border-rose-200/60 text-sm">
+              <span class="font-bold text-rose-900">রিটার্ন শিপিং লস:</span>
+              <span id="simOldLoss" class="num font-bold text-rose-600">-₹935</span>
+            </div>
+            <div class="flex justify-between text-sm">
+              <span class="font-bold text-slate-800">মাসিক প্রকৃত নিট লাভ:</span>
+              <span id="simOldNetProfit" class="num font-bold text-slate-900">₹11,488</span>
+            </div>
+          </div>
+        </div>
+
+        <!-- With Prepaid + WDRP Discounts -->
+        <div class="rounded-xl p-4 bg-emerald-50/60 border border-emerald-200">
+          <div class="flex items-center justify-between mb-2">
+            <span class="text-xs font-bold uppercase text-emerald-800">Prepaid + WDRP চালু করলে</span>
+            <i class="fa-solid fa-circle-check text-emerald-600"></i>
+          </div>
+          <div class="space-y-1.5 text-xs text-slate-600">
+            <div class="flex justify-between">
+              <span>সম্ভাব্য RTO পার্সেল (কমে ~<span id="simNewRtoPct" class="num">10</span>%):</span>
+              <span id="simNewRtoCount" class="num font-bold text-slate-800">15 টি</span>
+            </div>
+            <div class="flex justify-between">
+              <span>কাস্টমার রিটার্ন (কমে ~<span id="simNewRetPct" class="num">4.5</span>%):</span>
+              <span id="simNewRetCount" class="num font-bold text-slate-800">6 টি</span>
+            </div>
+            <div class="flex justify-between pt-2 border-t border-emerald-200/60 text-sm">
+              <span class="font-bold text-emerald-900">রিটার্ন শিপিং লস:</span>
+              <span id="simNewLoss" class="num font-bold text-emerald-700">-₹510</span>
+            </div>
+            <div class="flex justify-between text-sm">
+              <span class="font-bold text-emerald-950">মাসিক প্রকৃত নিট লাভ:</span>
+              <span id="simNewNetProfit" class="num font-bold text-emerald-700">₹12,780</span>
+            </div>
+          </div>
+        </div>
+
+        <!-- Net Monthly Advantage -->
+        <div class="rounded-xl p-4 bg-gradient-to-br from-[#570d48] to-[#831843] text-white flex flex-col justify-between">
+          <div>
+            <span class="text-xs font-semibold uppercase tracking-wider text-pink-200 block">মাসিক অতিরিক্ত সাশ্রয় ও লাভ</span>
+            <div id="simNetGain" class="num text-3xl font-bold mt-1 text-emerald-300">+₹1,292</div>
+            <p class="text-xs text-pink-100/90 mt-1.5 leading-relaxed">
+              ডিসকাউন্ট বাবদ সামান্য ছাড় দিলেও কম RTO এবং কম কাস্টমার রিটার্নের কারণে প্রতি মাসে আপনার এই অতিরিক্ত টাকা সাশ্রয় হবে।
+            </p>
+          </div>
+          <div class="mt-3 pt-2.5 border-t border-white/15 flex items-center justify-between text-xs">
+            <span class="text-pink-200">সফল ডেলিভারি বৃদ্ধি:</span>
+            <span id="simExtraDeliveries" class="num font-bold text-white">+17 টি অর্ডার</span>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- Category Preset Manager & Comparison Table -->
+    <section class="bg-white rounded-2xl p-5 sm:p-6 shadow-sm border border-slate-200/80 print-shadow-none">
+      <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-3 border-b border-slate-100 pb-4 mb-5">
+        <div>
+          <h2 class="text-base sm:text-lg font-bold text-slate-800 flex items-center gap-2">
+            <i class="fa-solid fa-layer-group text-pink-600"></i>
+            <span>৫. GobarGhor ক্যাটাগরি প্রিসেট ও প্রাইসিং চার্ট</span>
+          </h2>
+          <p class="text-xs text-slate-500 mt-0.5">আপনার ৬টি ক্যাটাগরির প্রস্তাবিত লিস্টিং প্রাইস এবং ডিসকাউন্ট তালিকা (নিজের মতো এডিট বা নতুন SKU যোগ করতে পারবেন)</p>
+        </div>
+
+        <button onclick="openAddSkuModal()" class="no-print px-3.5 py-2 rounded-xl bg-pink-600 hover:bg-pink-700 text-white text-xs sm:text-sm font-semibold transition flex items-center gap-1.5 shadow-sm self-start sm:self-auto">
+          <i class="fa-solid fa-plus"></i>
+          <span>নতুন ক্যাটাগরি / SKU যোগ করুন</span>
+        </button>
+      </div>
+
+      <div class="overflow-x-auto rounded-xl border border-slate-200">
+        <table class="w-full text-left border-collapse">
+          <thead>
+            <tr class="bg-slate-50 border-b border-slate-200 text-xs font-bold text-slate-600 uppercase">
+              <th class="py-3 px-4">ক্যাটাগরি ও প্রাইস রেঞ্জ</th>
+              <th class="py-3 px-3 text-center">খরচ (পণ্য+প্যাক)</th>
+              <th class="py-3 px-3 text-center">লিস্টিং প্রাইস</th>
+              <th class="py-3 px-3 text-center">Prepaid ছাড়</th>
+              <th class="py-3 px-3 text-center">WDRP ছাড়</th>
+              <th class="py-3 px-3 text-center">সর্বনিম্ন কাস্টমার দাম</th>
+              <th class="py-3 px-3 text-center">নিট লাভ (Both)</th>
+              <th class="py-3 px-4 text-right no-print">অ্যাকশন</th>
+            </tr>
+          </thead>
+          <tbody id="presetTableBody" class="divide-y divide-slate-100 text-sm">
+            <!-- Rows injected via JS -->
+          </tbody>
+        </table>
+      </div>
+    </section>
+
+  </main>
+
+  <!-- Add / Edit SKU Modal -->
+  <div id="skuModal" class="fixed inset-0 z-50 hidden items-center justify-center bg-slate-900/60 backdrop-blur-xs p-4 no-print">
+    <div class="bg-white rounded-2xl max-w-md w-full p-6 shadow-2xl border border-slate-200 animate-fadeIn">
+      <div class="flex items-center justify-between border-b border-slate-100 pb-3 mb-4">
+        <h3 id="modalTitle" class="text-lg font-bold text-slate-800">নতুন ক্যাটাগরি / SKU যোগ করুন</h3>
+        <button onclick="closeSkuModal()" class="text-slate-400 hover:text-slate-600 p-1">
+          <i class="fa-solid fa-xmark text-lg"></i>
+        </button>
+      </div>
+
+      <form id="skuForm" onsubmit="saveSkuFromModal(event)" class="space-y-3.5">
+        <input type="hidden" id="editSkuIndex" value="-1" />
+        
+        <div>
+          <label class="block text-xs font-bold text-slate-700 mb-1">ক্যাটাগরি ও পণ্যের নাম</label>
+          <input type="text" id="modalName" required placeholder="যেমন: Home improvement > Vermicompost"
+            class="w-full px-3.5 py-2 bg-slate-50 border border-slate-200 rounded-xl text-sm font-medium focus:bg-white focus:border-pink-500 outline-none" />
+        </div>
+
+        <div class="grid grid-cols-2 gap-3">
+          <div>
+            <label class="block text-xs font-bold text-slate-700 mb-1">প্রাইস রেঞ্জ ট্যাগ</label>
+            <input type="text" id="modalRange" required placeholder="below ₹201"
+              class="num w-full px-3.5 py-2 bg-slate-50 border border-slate-200 rounded-xl text-sm font-medium focus:bg-white focus:border-pink-500 outline-none" />
+          </div>
+          <div>
+            <label class="block text-xs font-bold text-slate-700 mb-1">লিস্টিং প্রাইস (₹)</label>
+            <input type="number" id="modalListing" required min="1" value="195"
+              class="num w-full px-3.5 py-2 bg-slate-50 border border-slate-200 rounded-xl text-sm font-bold focus:bg-white focus:border-pink-500 outline-none" />
+          </div>
+        </div>
+
+        <div class="grid grid-cols-2 gap-3">
+          <div>
+            <label class="block text-xs font-bold text-slate-700 mb-1">পণ্য খরচ (₹)</label>
+            <input type="number" id="modalCost" required min="0" value="70"
+              class="num w-full px-3.5 py-2 bg-slate-50 border border-slate-200 rounded-xl text-sm font-semibold focus:bg-white focus:border-pink-500 outline-none" />
+          </div>
+          <div>
+            <label class="block text-xs font-bold text-slate-700 mb-1">প্যাকেজিং খরচ (₹)</label>
+            <input type="number" id="modalPkg" required min="0" value="10"
+              class="num w-full px-3.5 py-2 bg-slate-50 border border-slate-200 rounded-xl text-sm font-semibold focus:bg-white focus:border-pink-500 outline-none" />
+          </div>
+        </div>
+
+        <div class="grid grid-cols-2 gap-3">
+          <div>
+            <label class="block text-xs font-bold text-slate-700 mb-1">Prepaid ডিসকাউন্ট (₹)</label>
+            <input type="number" id="modalPrepaid" required min="0" value="10"
+              class="num w-full px-3.5 py-2 bg-slate-50 border border-slate-200 rounded-xl text-sm font-semibold focus:bg-white focus:border-pink-500 outline-none" />
+          </div>
+          <div>
+            <label class="block text-xs font-bold text-slate-700 mb-1">WDRP ডিসকাউন্ট (₹)</label>
+            <input type="number" id="modalWdrp" required min="0" value="5"
+              class="num w-full px-3.5 py-2 bg-slate-50 border border-slate-200 rounded-xl text-sm font-semibold focus:bg-white focus:border-pink-500 outline-none" />
+          </div>
+        </div>
+
+        <div class="flex items-center justify-end gap-2 pt-3 border-t border-slate-100">
+          <button type="button" onclick="closeSkuModal()" class="px-4 py-2 rounded-xl bg-slate-100 hover:bg-slate-200 text-slate-700 text-sm font-semibold">
+            বাতিল
+          </button>
+          <button type="submit" class="px-4 py-2 rounded-xl bg-pink-600 hover:bg-pink-700 text-white text-sm font-semibold shadow-sm">
+            সেভ করুন
+          </button>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <!-- Footer -->
+  <footer class="bg-white border-t border-slate-200 py-5 mt-8">
+    <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 flex flex-col sm:flex-row items-center justify-between gap-2 text-xs text-slate-500">
+      <div>
+        <strong class="text-slate-700">GobarGhor (গোবরঘর)</strong> • Meesho Seller Pricing & RTO Optimization Toolkit
+      </div>
+      <div>
+        সব হিসাব স্থানীয়ভাবে আপনার ব্রাউজারে সেভ থাকে (100% Private & Offline-Ready)
+      </div>
+    </div>
+  </footer>
+
+  <!-- Application Logic -->
+  <script>
+    // Default 6 Categories tailored for GobarGhor (গোবরঘর)
+    const DEFAULT_PRESETS = [
+      {
+        id: 'compost-low',
+        shortName: 'Compost (< ₹201)',
+        name: 'Home improvement > Compost',
+        range: 'below ₹201',
+        cost: 70,
+        pkg: 10,
+        listing: 195,
+        prepaid: 10,
+        wdrp: 5
+      },
+      {
+        id: 'compost-high',
+        shortName: 'Compost (₹201-₹500)',
+        name: 'Home improvement > Compost',
+        range: '₹201 - ₹500',
+        cost: 70,
+        pkg: 30,
+        listing: 220,
+        prepaid: 15,
+        wdrp: 10
+      },
+      {
+        id: 'soil-high',
+        shortName: 'Multipurpose Soil (₹201-₹500)',
+        name: 'Home improvement > Multipurpose Soil',
+        range: '₹201 - ₹500',
+        cost: 70,
+        pkg: 30,
+        listing: 225,
+        prepaid: 15,
+        wdrp: 10
+      },
+      {
+        id: 'puja-low',
+        shortName: 'Puja Articles (< ₹201)',
+        name: 'Home Decor > Puja Articles',
+        range: 'below ₹201',
+        cost: 70,
+        pkg: 10,
+        listing: 195,
+        prepaid: 10,
+        wdrp: 5
+      },
+      {
+        id: 'puja-high',
+        shortName: 'Puja Articles (₹201-₹500)',
+        name: 'Home Decor > Puja Articles',
+        range: '₹201 - ₹500',
+        cost: 70,
+        pkg: 30,
+        listing: 220,
+        prepaid: 15,
+        wdrp: 10
+      },
+      {
+        id: 'temple-low',
+        shortName: 'Home Temple (< ₹201)',
+        name: 'Furniture > Home Temple',
+        range: 'below ₹201 → Upgrade',
+        cost: 70,
+        pkg: 30,
+        listing: 215,
+        prepaid: 15,
+        wdrp: 10
+      }
+    ];
+
+    const STORAGE_KEY = 'gobarghor_meesho_presets_v1';
+    const TAX_RATE = 0.018; // ~1.8% TCS + TDS deduction on Meesho
+    let presets = [];
+    let currentSafePrice = 189;
+    let activePresetId = 'compost-low';
+
+    // Initialize Application
+    document.addEventListener('DOMContentLoaded', () => {
+      loadPresetsFromStorage();
+      renderQuickPills();
+      renderPresetsTable();
+      bindCalculatorInputs();
+      loadPresetIntoCalculator(0, false);
+    });
+
+    // Load from localStorage or fallback to defaults
+    function loadPresetsFromStorage() {
+      try {
+        const saved = localStorage.getItem(STORAGE_KEY);
+        if (saved) {
+          const parsed = JSON.parse(saved);
+          if (Array.isArray(parsed) && parsed.length > 0) {
+            presets = parsed;
+            return;
+          }
+        }
+      } catch (e) {
+        console.error('LocalStorage load error:', e);
+      }
+      presets = JSON.parse(JSON.stringify(DEFAULT_PRESETS));
+    }
+
+    function savePresetsToStorage() {
+      try {
+        localStorage.setItem(STORAGE_KEY, JSON.stringify(presets));
+      } catch (e) {
+        console.error('LocalStorage save error:', e);
+      }
+    }
+
+    // Toast notification helper (Replaces alert())
+    function showToast(message, type = 'success') {
+      const container = document.getElementById('toastContainer');
+      const toast = document.createElement('div');
+      const bgClass = type === 'success' ? 'bg-slate-900 text-white border-emerald-500' : 'bg-rose-900 text-white border-rose-400';
+      const icon = type === 'success' ? 'fa-circle-check text-emerald-400' : 'fa-circle-exclamation text-rose-300';
+      
+      toast.className = `pointer-events-auto flex items-center gap-2.5 px-4 py-3 rounded-xl shadow-lg border-l-4 text-xs sm:text-sm font-medium transition-all duration-300 ${bgClass}`;
+      toast.innerHTML = `<i class="fa-solid ${icon}"></i><span>${message}</span>`;
+      container.appendChild(toast);
+
+      setTimeout(() => {
+        toast.style.opacity = '0';
+        toast.style.transform = 'translateY(10px)';
+        setTimeout(() => toast.remove(), 300);
+      }, 2800);
+    }
+
+    // Set Packaging Cost via Quick Toggle
+    function setPackaging(amount) {
+      document.getElementById('packagingCost').value = amount;
+      updatePackagingButtons(amount);
+      recalculateAll();
+    }
+
+    function updatePackagingButtons(val) {
+      const btn10 = document.getElementById('pkgBtn10');
+      const btn30 = document.getElementById('pkgBtn30');
+      if (Number(val) === 10) {
+        btn10.className = 'num text-xs px-2 py-0.5 rounded-md font-semibold bg-pink-600 text-white transition';
+        btn30.className = 'num text-xs px-2 py-0.5 rounded-md font-semibold bg-slate-200 text-slate-700 hover:bg-slate-300 transition';
+      } else if (Number(val) === 30) {
+        btn30.className = 'num text-xs px-2 py-0.5 rounded-md font-semibold bg-pink-600 text-white transition';
+        btn10.className = 'num text-xs px-2 py-0.5 rounded-md font-semibold bg-slate-200 text-slate-700 hover:bg-slate-300 transition';
+      } else {
+        btn10.className = 'num text-xs px-2 py-0.5 rounded-md font-semibold bg-slate-200 text-slate-700 hover:bg-slate-300 transition';
+        btn30.className = 'num text-xs px-2 py-0.5 rounded-md font-semibold bg-slate-200 text-slate-700 hover:bg-slate-300 transition';
+      }
+    }
+
+    // Attach listeners to all inputs
+    function bindCalculatorInputs() {
+      const inputIds = [
+        'productCost', 'packagingCost', 'targetProfit', 'listingPrice',
+        'prepaidDiscount', 'wdrpDiscount', 'codRtoRate', 'prepaidRtoRate',
+        'normalReturnRate', 'wdrpReturnRate', 'returnShippingFee', 'adsBuffer',
+        'monthlyOrders'
+      ];
+
+      inputIds.forEach(id => {
+        const el = document.getElementById(id);
+        if (el) {
+          el.addEventListener('input', () => {
+            if (id === 'packagingCost') {
+              updatePackagingButtons(el.value);
+            }
+            if (['productCost', 'packagingCost', 'listingPrice', 'prepaidDiscount', 'wdrpDiscount'].includes(id)) {
+              document.getElementById('activePresetBadge').textContent = 'Custom Edited';
+            }
+            recalculateAll();
+          });
+        }
+      });
+    }
+
+    // Core Mathematical Engine
+    function recalculateAll() {
+      const productCost = Math.max(0, Number(document.getElementById('productCost').value) || 0);
+      const packagingCost = Math.max(0, Number(document.getElementById('packagingCost').value) || 0);
+      const targetProfit = Math.max(0, Number(document.getElementById('targetProfit').value) || 0);
+      const listingPrice = Math.max(1, Number(document.getElementById('listingPrice').value) || 0);
+      const prepaidDiscount = Math.max(0, Number(document.getElementById('prepaidDiscount').value) || 0);
+      const wdrpDiscount = Math.max(0, Number(document.getElementById('wdrpDiscount').value) || 0);
+      const adsBuffer = Math.max(0, Number(document.getElementById('adsBuffer').value) || 0);
+
+      const baseCost = productCost + packagingCost;
+      const totalDiscountBoth = prepaidDiscount + wdrpDiscount;
+
+      // Customer prices across 4 scenarios
+      const priceCod = listingPrice;
+      const pricePrepaid = Math.max(0, listingPrice - prepaidDiscount);
+      const priceWdrp = Math.max(0, listingPrice - wdrpDiscount);
+      const priceBoth = Math.max(0, listingPrice - totalDiscountBoth);
+
+      // Bank settlements after ~1.8% TCS/TDS
+      const settleCod = priceCod * (1 - TAX_RATE);
+      const settlePrepaid = pricePrepaid * (1 - TAX_RATE);
+      const settleWdrp = priceWdrp * (1 - TAX_RATE);
+      const settleBoth = priceBoth * (1 - TAX_RATE);
+
+      // Exact Net Profits
+      const profitCod = settleCod - baseCost - adsBuffer;
+      const profitPrepaid = settlePrepaid - baseCost - adsBuffer;
+      const profitWdrp = settleWdrp - baseCost - adsBuffer;
+      const profitBoth = settleBoth - baseCost - adsBuffer;
+
+      // Calculate Minimum Safe Listing Price so that even with BOTH discounts, Net Profit >= Target Profit
+      // (SafeListing - totalDiscountBoth) * (1 - TAX_RATE) - baseCost - adsBuffer = targetProfit
+      const requiredSettlement = targetProfit + baseCost + adsBuffer;
+      const requiredCustomerPriceBoth = requiredSettlement / (1 - TAX_RATE);
+      currentSafePrice = Math.ceil(requiredCustomerPriceBoth + totalDiscountBoth);
+
+      // Update DOM: Scenarios
+      document.getElementById('priceCod').textContent = `₹${priceCod.toFixed(0)}`;
+      document.getElementById('settleCod').textContent = `₹${settleCod.toFixed(1)}`;
+      updateProfitText('profitCod', profitCod, targetProfit);
+
+      document.getElementById('pricePrepaid').textContent = `₹${pricePrepaid.toFixed(0)}`;
+      document.getElementById('settlePrepaid').textContent = `₹${settlePrepaid.toFixed(1)}`;
+      updateProfitText('profitPrepaid', profitPrepaid, targetProfit);
+
+      document.getElementById('priceWdrp').textContent = `₹${priceWdrp.toFixed(0)}`;
+      document.getElementById('settleWdrp').textContent = `₹${settleWdrp.toFixed(1)}`;
+      updateProfitText('profitWdrp', profitWdrp, targetProfit);
+
+      document.getElementById('priceBoth').textContent = `₹${priceBoth.toFixed(0)}`;
+      document.getElementById('settleBoth').textContent = `₹${settleBoth.toFixed(1)}`;
+      updateProfitText('profitBoth', profitBoth, targetProfit);
+
+      // Update Summary Strip
+      document.getElementById('summaryTotalCost').textContent = `₹${baseCost.toFixed(0)}`;
+      document.getElementById('summaryTotalDiscount').textContent = `₹${totalDiscountBoth.toFixed(0)}`;
+      const approxTaxBoth = priceBoth * TAX_RATE + adsBuffer;
+      document.getElementById('summaryFees').textContent = `₹${approxTaxBoth.toFixed(1)}`;
+
+      // Update Smart Profit Guardrail UI
+      updateGuardrailCard(profitBoth, profitPrepaid, targetProfit, listingPrice, currentSafePrice);
+
+      // Update Monthly RTO & Return Savings Simulator
+      updateMonthlySimulator(profitCod, profitPrepaid, profitWdrp, profitBoth);
+    }
+
+    function updateProfitText(elementId, profit, target) {
+      const el = document.getElementById(elementId);
+      const sign = profit >= 0 ? '+' : '';
+      el.textContent = `${sign}₹${profit.toFixed(1)}`;
+      if (profit < 0) {
+        el.className = 'num text-base font-bold text-rose-600';
+      } else if (profit < target) {
+        el.className = 'num text-base font-bold text-amber-600';
+      } else {
+        el.className = 'num text-base font-bold text-emerald-600';
+      }
+    }
+
+    function updateGuardrailCard(profitBoth, profitPrepaid, targetProfit, listingPrice, safePrice) {
+      const card = document.getElementById('guardrailCard');
+      const iconBox = document.getElementById('guardrailIconBox');
+      const icon = document.getElementById('guardrailIcon');
+      const badge = document.getElementById('guardrailBadge');
+      const title = document.getElementById('guardrailTitle');
+      const msg = document.getElementById('guardrailMessage');
+      const safePriceEl = document.getElementById('minSafeListingPrice');
+      const applyBtn = document.getElementById('applySafePriceBtn');
+
+      safePriceEl.textContent = `₹${safePrice}`;
+
+      if (profitBoth >= targetProfit) {
+        // GREEN: Safe
+        card.className = 'rounded-2xl p-5 border-2 border-emerald-300 bg-emerald-50/80 text-emerald-950 transition-all duration-300 shadow-sm';
+        iconBox.className = 'w-10 h-10 rounded-xl bg-emerald-600 text-white flex items-center justify-center text-lg shrink-0';
+        icon.className = 'fa-solid fa-shield-check';
+        badge.className = 'inline-block text-[11px] font-bold uppercase tracking-wider px-2 py-0.5 rounded-md mb-0.5 bg-emerald-200 text-emerald-900';
+        badge.textContent = 'SAFE MARGIN • লাভ সুরক্ষিত';
+        title.textContent = `চমৎকার! সর্বোচ্চ ডিসকাউন্টেও ₹${profitBoth.toFixed(1)} নিট লাভ থাকছে`;
+        msg.textContent = `কাস্টমার যদি Prepaid এবং WDRP দুটি ছাড় একসাথে নেয়, তবুও আপনার কাঙ্ক্ষিত ₹${targetProfit} লাভ বজায় থাকবে। আপনি নিশ্চিন্তে ডিসকাউন্ট চালু করতে পারেন।`;
+        applyBtn.className = 'no-print px-3.5 py-2 rounded-xl text-xs font-bold bg-emerald-700 hover:bg-emerald-800 text-white shadow-sm transition flex items-center gap-1.5 cursor-pointer';
+      } else if (profitPrepaid >= targetProfit && profitBoth < targetProfit) {
+        // YELLOW: Caution
+        card.className = 'rounded-2xl p-5 border-2 border-amber-300 bg-amber-50/90 text-amber-950 transition-all duration-300 shadow-sm';
+        iconBox.className = 'w-10 h-10 rounded-xl bg-amber-500 text-white flex items-center justify-center text-lg shrink-0';
+        icon.className = 'fa-solid fa-triangle-exclamation';
+        badge.className = 'inline-block text-[11px] font-bold uppercase tracking-wider px-2 py-0.5 rounded-md mb-0.5 bg-amber-200 text-amber-900';
+        badge.textContent = 'CAUTION • সতর্কতা';
+        title.textContent = `উভয় ছাড় একসাথে দিলে লাভ কমে ₹${profitBoth.toFixed(1)} হবে`;
+        msg.textContent = `একটি ডিসকাউন্ট নিলে লাভ ঠিক আছে, কিন্তু কাস্টমার Prepaid + WDRP দুটোই একসাথে নিলে লাভ ₹${targetProfit}-এর নিচে নেমে যাবে। Manage Pricing-এ দাম বাড়িয়ে অন্তত ₹${safePrice} করুন।`;
+        applyBtn.className = 'no-print px-3.5 py-2 rounded-xl text-xs font-bold bg-amber-600 hover:bg-amber-700 text-white shadow-sm transition flex items-center gap-1.5 cursor-pointer';
+      } else {
+        // RED: Danger
+        card.className = 'rounded-2xl p-5 border-2 border-rose-300 bg-rose-50/90 text-rose-950 transition-all duration-300 shadow-sm';
+        iconBox.className = 'w-10 h-10 rounded-xl bg-rose-600 text-white flex items-center justify-center text-lg shrink-0';
+        icon.className = 'fa-solid fa-circle-xmark';
+        badge.className = 'inline-block text-[11px] font-bold uppercase tracking-wider px-2 py-0.5 rounded-md mb-0.5 bg-rose-200 text-rose-900';
+        badge.textContent = 'LOW PROFIT ALERT • লোকসানের ঝুঁকি';
+        title.textContent = `সতর্কতা! বর্তমান দামে ডিসকাউন্ট দিলে লাভ মাত্র ₹${profitBoth.toFixed(1)}`;
+        msg.textContent = `আপনার কাঙ্ক্ষিত লাভ ₹${targetProfit} রাখতে হলে এখনই Meesho Manage Pricing-এ গিয়ে এই পণ্যের লিস্টিং প্রাইস বাড়িয়ে কমপক্ষে ₹${safePrice} সেট করুন।`;
+        applyBtn.className = 'no-print px-3.5 py-2 rounded-xl text-xs font-bold bg-rose-600 hover:bg-rose-700 text-white shadow-sm transition flex items-center gap-1.5 cursor-pointer';
+      }
+    }
+
+    function applySafeListingPrice() {
+      document.getElementById('listingPrice').value = currentSafePrice;
+      recalculateAll();
+      showToast(`নিরাপদ লিস্টিং প্রাইস ₹${currentSafePrice} সেট করা হয়েছে!`);
+    }
+
+    // Monthly RTO & Return Savings Simulator
+    function updateMonthlySimulator(profitCod, profitPrepaid, profitWdrp, profitBoth) {
+      const orders = Number(document.getElementById('monthlyOrders').value) || 150;
+      document.getElementById('monthlyOrdersVal').textContent = orders;
+
+      const codRtoPct = (Number(document.getElementById('codRtoRate').value) || 18) / 100;
+      const prepaidRtoPct = (Number(document.getElementById('prepaidRtoRate').value) || 2) / 100;
+      const normalRetPct = (Number(document.getElementById('normalReturnRate').value) || 9) / 100;
+      const wdrpRetPct = (Number(document.getElementById('wdrpReturnRate').value) || 2) / 100;
+      const returnFee = Number(document.getElementById('returnShippingFee').value) || 85;
+
+      // Baseline (Without Discounts: 100% COD behavior)
+      const oldRtoCount = Math.round(orders * codRtoPct);
+      const oldDeliveredPreReturn = orders - oldRtoCount;
+      const oldRetCount = Math.round(oldDeliveredPreReturn * normalRetPct);
+      const oldSuccessfulOrders = Math.max(0, oldDeliveredPreReturn - oldRetCount);
+      // Note: Meesho RTO is usually free for seller (except packaging wear), Customer Returns incur full return shipping fee
+      const oldReturnLoss = oldRetCount * returnFee;
+      const oldNetProfit = (oldSuccessfulOrders * profitCod) - oldReturnLoss;
+
+      // With Discounts Enabled: Assume 50% buyers convert to Prepaid & 65% opt for WDRP
+      const prepaidShare = 0.50;
+      const blendedRtoPct = (prepaidShare * prepaidRtoPct) + ((1 - prepaidShare) * codRtoPct);
+      const newRtoCount = Math.round(orders * blendedRtoPct);
+      const newDeliveredPreReturn = orders - newRtoCount;
+
+      const wdrpShare = 0.65;
+      const blendedRetPct = (wdrpShare * wdrpRetPct) + ((1 - wdrpShare) * normalRetPct);
+      const newRetCount = Math.round(newDeliveredPreReturn * blendedRetPct);
+      const newSuccessfulOrders = Math.max(0, newDeliveredPreReturn - newRetCount);
+
+      // Blended profit per successful order across COD, Prepaid, WDRP, and Both
+      const avgDiscountedProfit = (0.20 * profitCod) + (0.25 * profitPrepaid) + (0.30 * profitWdrp) + (0.25 * profitBoth);
+      const newReturnLoss = newRetCount * returnFee;
+      const newNetProfit = (newSuccessfulOrders * avgDiscountedProfit) - newReturnLoss;
+
+      const netGain = newNetProfit - oldNetProfit;
+      const extraDeliveries = newSuccessfulOrders - oldSuccessfulOrders;
+
+      // Update UI
+      document.getElementById('simCodRtoPct').textContent = (codRtoPct * 100).toFixed(0);
+      document.getElementById('simOldRtoCount').textContent = `${oldRtoCount} টি`;
+      document.getElementById('simOldRetPct').textContent = (normalRetPct * 100).toFixed(0);
+      document.getElementById('simOldRetCount').textContent = `${oldRetCount} টি`;
+      document.getElementById('simOldLoss').textContent = `-₹${oldReturnLoss.toLocaleString('en-IN')}`;
+      document.getElementById('simOldNetProfit').textContent = `₹${Math.round(oldNetProfit).toLocaleString('en-IN')}`;
+
+      document.getElementById('simNewRtoPct').textContent = (blendedRtoPct * 100).toFixed(0);
+      document.getElementById('simNewRtoCount').textContent = `${newRtoCount} টি`;
+      document.getElementById('simNewRetPct').textContent = (blendedRetPct * 100).toFixed(1);
+      document.getElementById('simNewRetCount').textContent = `${newRetCount} টি`;
+      document.getElementById('simNewLoss').textContent = `-₹${newReturnLoss.toLocaleString('en-IN')}`;
+      document.getElementById('simNewNetProfit').textContent = `₹${Math.round(newNetProfit).toLocaleString('en-IN')}`;
+
+      const sign = netGain >= 0 ? '+' : '';
+      document.getElementById('simNetGain').textContent = `${sign}₹${Math.round(netGain).toLocaleString('en-IN')}`;
+      document.getElementById('simExtraDeliveries').textContent = `${extraDeliveries >= 0 ? '+' : ''}${extraDeliveries} টি অর্ডার`;
+    }
+
+    // Render Quick Category Pills
+    function renderQuickPills() {
+      const container = document.getElementById('quickPresetPills');
+      container.innerHTML = '';
+
+      presets.forEach((item, index) => {
+        const isActive = item.id === activePresetId;
+        const btn = document.createElement('button');
+        btn.type = 'button';
+        btn.onclick = () => loadPresetIntoCalculator(index, true);
+        btn.className = isActive
+          ? 'px-3 py-1.5 rounded-xl text-xs font-bold bg-pink-600 text-white shadow-sm transition flex items-center gap-1.5'
+          : 'px-3 py-1.5 rounded-xl text-xs font-semibold bg-slate-100 hover:bg-pink-50 text-slate-700 hover:text-pink-700 border border-slate-200/80 transition flex items-center gap-1.5';
+        
+        const label = item.shortName || `${item.name.split('>').pop().trim()} (${item.range})`;
+        btn.innerHTML = `<span>${label}</span> <span class="num opacity-80">₹${item.listing}</span>`;
+        container.appendChild(btn);
+      });
+    }
+
+    // Load a Preset into the Main Calculator
+    function loadPresetIntoCalculator(index, notify = true) {
+      const item = presets[index];
+      if (!item) return;
+
+      activePresetId = item.id;
+      document.getElementById('productCost').value = item.cost;
+      document.getElementById('packagingCost').value = item.pkg;
+      document.getElementById('listingPrice').value = item.listing;
+      document.getElementById('prepaidDiscount').value = item.prepaid;
+      document.getElementById('wdrpDiscount').value = item.wdrp;
+
+      updatePackagingButtons(item.pkg);
+      const shortLabel = item.shortName || `${item.name.split('>').pop().trim()} (${item.range})`;
+      document.getElementById('activePresetBadge').textContent = shortLabel;
+
+      renderQuickPills();
+      recalculateAll();
+
+      if (notify) {
+        showToast(`"${shortLabel}" ক্যালকুলেটরে লোড করা হয়েছে`);
+      }
+    }
+
+    // Render Presets Comparison Table
+    function renderPresetsTable() {
+      const tbody = document.getElementById('presetTableBody');
+      tbody.innerHTML = '';
+      const targetProfit = Number(document.getElementById('targetProfit').value) || 90;
+
+      presets.forEach((item, idx) => {
+        const totalCost = item.cost + item.pkg;
+        const minCustPrice = item.listing - (item.prepaid + item.wdrp);
+        const netSettlement = minCustPrice * (1 - TAX_RATE);
+        const netProfitBoth = netSettlement - totalCost;
+        const isSafe = netProfitBoth >= targetProfit;
+
+        const tr = document.createElement('tr');
+        tr.className = 'hover:bg-slate-50/90 transition';
+        tr.innerHTML = `
+          <td class="py-3.5 px-4">
+            <div class="font-bold text-slate-800">${item.name}</div>
+            <span class="num inline-block text-[11px] font-semibold px-2 py-0.5 rounded bg-slate-100 text-slate-600 mt-0.5">${item.range}</span>
+          </td>
+          <td class="py-3.5 px-3 text-center num text-slate-600">
+            ₹${totalCost} <span class="text-[11px] text-slate-400 block">(${item.cost}+${item.pkg})</span>
+          </td>
+          <td class="py-3.5 px-3 text-center num font-bold text-slate-900">
+            ₹${item.listing}
+          </td>
+          <td class="py-3.5 px-3 text-center num font-semibold text-blue-600">
+            -₹${item.prepaid}
+          </td>
+          <td class="py-3.5 px-3 text-center num font-semibold text-purple-600">
+            -₹${item.wdrp}
+          </td>
+          <td class="py-3.5 px-3 text-center num font-semibold text-slate-800">
+            ₹${minCustPrice}
+          </td>
+          <td class="py-3.5 px-3 text-center">
+            <span class="num inline-flex items-center gap-1 px-2.5 py-1 rounded-lg text-xs font-bold ${isSafe ? 'bg-emerald-100 text-emerald-800' : 'bg-amber-100 text-amber-800'}">
+              ₹${netProfitBoth.toFixed(1)}
+            </span>
+          </td>
+          <td class="py-3.5 px-4 text-right no-print">
+            <div class="inline-flex items-center gap-1.5">
+              <button onclick="loadPresetIntoCalculator(${idx}, true)" title="ক্যালকুলেটরে দেখুন"
+                class="px-2.5 py-1.5 rounded-lg bg-pink-50 hover:bg-pink-100 text-pink-700 text-xs font-semibold transition">
+                হিসাব দেখুন
+              </button>
+              <button onclick="openEditSkuModal(${idx})" title="এডিট করুন"
+                class="p-1.5 rounded-lg bg-slate-100 hover:bg-slate-200 text-slate-600 transition">
+                <i class="fa-solid fa-pen-to-square"></i>
+              </button>
+              <button onclick="deletePreset(${idx})" title="মুছে ফেলুন"
+                class="p-1.5 rounded-lg bg-rose-50 hover:bg-rose-100 text-rose-600 transition">
+                <i class="fa-solid fa-trash-can"></i>
+              </button>
+            </div>
+          </td>
+        `;
+        tbody.appendChild(tr);
+      });
+    }
+
+    // Modal Functions for Adding / Editing Categories
+    function openAddSkuModal() {
+      document.getElementById('modalTitle').textContent = 'নতুন ক্যাটাগরি / SKU যোগ করুন';
+      document.getElementById('editSkuIndex').value = '-1';
+      document.getElementById('modalName').value = '';
+      document.getElementById('modalRange').value = 'below ₹201';
+      document.getElementById('modalCost').value = document.getElementById('productCost').value || 70;
+      document.getElementById('modalPkg').value = document.getElementById('packagingCost').value || 10;
+      document.getElementById('modalListing').value = document.getElementById('listingPrice').value || 195;
+      document.getElementById('modalPrepaid').value = document.getElementById('prepaidDiscount').value || 10;
+      document.getElementById('modalWdrp').value = document.getElementById('wdrpDiscount').value || 5;
+
+      const modal = document.getElementById('skuModal');
+      modal.classList.remove('hidden');
+      modal.classList.add('flex');
+    }
+
+    function openEditSkuModal(index) {
+      const item = presets[index];
+      if (!item) return;
+
+      document.getElementById('modalTitle').textContent = 'ক্যাটাগরি এডিট করুন';
+      document.getElementById('editSkuIndex').value = index;
+      document.getElementById('modalName').value = item.name;
+      document.getElementById('modalRange').value = item.range;
+      document.getElementById('modalCost').value = item.cost;
+      document.getElementById('modalPkg').value = item.pkg;
+      document.getElementById('modalListing').value = item.listing;
+      document.getElementById('modalPrepaid').value = item.prepaid;
+      document.getElementById('modalWdrp').value = item.wdrp;
+
+      const modal = document.getElementById('skuModal');
+      modal.classList.remove('hidden');
+      modal.classList.add('flex');
+    }
+
+    function closeSkuModal() {
+      const modal = document.getElementById('skuModal');
+      modal.classList.add('hidden');
+      modal.classList.remove('flex');
+    }
+
+    function saveSkuFromModal(e) {
+      e.preventDefault();
+      const idx = Number(document.getElementById('editSkuIndex').value);
+      const name = document.getElementById('modalName').value.trim();
+      const range = document.getElementById('modalRange').value.trim();
+      const cost = Number(document.getElementById('modalCost').value) || 0;
+      const pkg = Number(document.getElementById('modalPkg').value) || 0;
+      const listing = Number(document.getElementById('modalListing').value) || 1;
+      const prepaid = Number(document.getElementById('modalPrepaid').value) || 0;
+      const wdrp = Number(document.getElementById('modalWdrp').value) || 0;
+
+      const shortPart = name.includes('>') ? name.split('>').pop().trim() : name;
+      const shortName = `${shortPart} (${range})`;
+
+      const entry = {
+        id: idx >= 0 ? presets[idx].id : 'sku-' + Date.now(),
+        shortName,
+        name,
+        range,
+        cost,
+        pkg,
+        listing,
+        prepaid,
+        wdrp
+      };
+
+      if (idx >= 0) {
+        presets[idx] = entry;
+        showToast('ক্যাটাগরি তথ্য আপডেট করা হয়েছে');
+      } else {
+        presets.push(entry);
+        showToast('নতুন ক্যাটাগরি তালিকায় যুক্ত হয়েছে');
+      }
+
+      savePresetsToStorage();
+      renderQuickPills();
+      renderPresetsTable();
+      closeSkuModal();
+    }
+
+    function deletePreset(index) {
+      if (presets.length <= 1) {
+        showToast('তালিকায় অন্তত ১টি ক্যাটাগরি থাকতে হবে', 'error');
+        return;
+      }
+      const removed = presets.splice(index, 1)[0];
+      savePresetsToStorage();
+      renderQuickPills();
+      renderPresetsTable();
+      showToast(`"${removed.name}" তালিকা থেকে মুছে ফেলা হয়েছে`);
+    }
+
+    // Reset all presets and calculator inputs to GobarGhor defaults
+    function resetAllDefaults() {
+      localStorage.removeItem(STORAGE_KEY);
+      presets = JSON.parse(JSON.stringify(DEFAULT_PRESETS));
+      document.getElementById('targetProfit').value = 90;
+      document.getElementById('codRtoRate').value = 18;
+      document.getElementById('prepaidRtoRate').value = 2;
+      document.getElementById('normalReturnRate').value = 9;
+      document.getElementById('wdrpReturnRate').value = 2;
+      document.getElementById('returnShippingFee').value = 85;
+      document.getElementById('adsBuffer').value = 0;
+      document.getElementById('monthlyOrders').value = 150;
+
+      renderQuickPills();
+      renderPresetsTable();
+      loadPresetIntoCalculator(0, false);
+      showToast('সব তথ্য GobarGhor ডিফল্ট সেটিংসে রিসেট করা হয়েছে');
+    }
+
+    // Export Table to CSV
+    function exportPresetsCSV() {
+      const headers = [
+        'Category Name',
+        'Price Range',
+        'Product Cost (INR)',
+        'Packaging Cost (INR)',
+        'Total Base Cost (INR)',
+        'Listing Price (INR)',
+        'Prepaid Discount (INR)',
+        'WDRP Discount (INR)',
+        'Lowest Customer Price (INR)',
+        'Net Bank Settlement (INR)',
+        'Net Profit Both Discounts (INR)'
+      ];
+
+      const rows = presets.map(item => {
+        const baseCost = item.cost + item.pkg;
+        const minPrice = item.listing - (item.prepaid + item.wdrp);
+        const settlement = (minPrice * (1 - TAX_RATE)).toFixed(2);
+        const netProfit = (settlement - baseCost).toFixed(2);
+
+        return [
+          `"${item.name.replace(/"/g, '""')}"`,
+          `"${item.range.replace(/"/g, '""')}"`,
+          item.cost,
+          item.pkg,
+          baseCost,
+          item.listing,
+          item.prepaid,
+          item.wdrp,
+          minPrice,
+          settlement,
+          netProfit
+        ].join(',');
+      });
+
+      const csvContent = '\uFEFF' + [headers.join(','), ...rows].join('\n');
+      const blob = new Blob([csvContent], { type: 'text/csv;charset=utf-8;' });
+      const url = URL.createObjectURL(blob);
+      const link = document.createElement('a');
+      link.setAttribute('href', url);
+      link.setAttribute('download', 'GobarGhor_Meesho_Pricing_Chart.csv');
+      document.body.appendChild(link);
+      link.click();
+      document.body.removeChild(link);
+      URL.revokeObjectURL(url);
+
+      showToast('CSV ফাইল ডাউনলোড শুরু হয়েছে!');
+    }
+  </script>
+</body>
+</html>
